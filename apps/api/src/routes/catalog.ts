@@ -162,7 +162,7 @@ catalogRouter.patch("/organizations/:organizationId/price-books/:priceBookId", r
 catalogRouter.get("/organizations/:organizationId/price-books/:priceBookId/entries", requireOrganizationRole(), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.priceBookId)) return res.status(400).json({ error: { code: "INVALID_PRICE_BOOK", message: "Invalid price book identifier." } });
-    const book = await PriceBook.findOne({ _id: req.params.priceBookId, organizationId: req.membership!.organizationId }).select("_id");
+    const book = await PriceBook.findOne({ _id: req.params.priceBookId, organizationId: req.membership!.organizationId }).select("currency");
     if (!book) return res.status(404).json({ error: { code: "PRICE_BOOK_NOT_FOUND", message: "Price book not found." } });
     const { page, limit } = pagination(req.query);
     const filter: Record<string, unknown> = { organizationId: req.membership!.organizationId, priceBookId: book._id };
@@ -173,7 +173,7 @@ catalogRouter.get("/organizations/:organizationId/price-books/:priceBookId/entri
       filter.$or = [{ effectiveTo: null }, { effectiveTo: { $gte: effectiveAt } }];
     }
     const [items, total] = await Promise.all([PriceBookEntry.find(filter).sort({ effectiveFrom: -1 }).skip((page - 1) * limit).limit(limit).lean(), PriceBookEntry.countDocuments(filter)]);
-    res.json({ items: items.map(entryView), total, page, limit, currency: (await PriceBook.findById(book._id).select("currency").lean())?.currency });
+    res.json({ items: items.map(entryView), total, page, limit, currency: book.currency });
   } catch (error) { next(error); }
 });
 
