@@ -66,7 +66,7 @@ export function App() {
       <p className="eyebrow">ENTERPRISE PRICING & QUOTATION</p>
       <h1>Make every price<br /><em>a deliberate decision.</em></h1>
       <p className="intro">A governed commercial workspace for sales and finance teams to shape offers, control discounting and understand the economics behind every quote.</p>
-      <div className="hero-meta"><span className="pulse" /> Organization-aware identity foundation <span className="dot">·</span> Pricing workflows follow in milestone 3</div>
+      <div className="hero-meta"><span className="pulse" /> Organization-aware pricing catalog <span className="dot">·</span> Products and effective-dated price books</div>
     </section>
     {profile ? <section className="panel workspace">
       <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
