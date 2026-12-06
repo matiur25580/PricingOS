@@ -5,10 +5,9 @@ import { Product } from "../models/Product.js";
 import { PriceBook } from "../models/PriceBook.js";
 import { PriceBookEntry } from "../models/PriceBookEntry.js";
 import { AuditEvent } from "../models/AuditEvent.js";
-import { requireAuth, requireOrganizationRole } from "../middleware/auth.js";
+import { requireOrganizationRole } from "../middleware/auth.js";
 
 export const catalogRouter = Router();
-catalogRouter.use(requireAuth);
 const writers = ["owner", "admin", "pricing_manager"] as const;
 const dateInput = z.string().datetime({ offset: true }).transform(value => new Date(value));
 const period = <T extends z.ZodTypeAny>(schema: T) => schema.refine((value: any) => !value.effectiveFrom || !value.effectiveTo || value.effectiveFrom <= value.effectiveTo, { message: "Effective start must not be after effective end", path: ["effectiveTo"] });
