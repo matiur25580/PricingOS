@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { QuotesWorkspace } from "./QuotesWorkspace.js";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
 type Product = { id: string; sku: string; name: string; category: string; baseUnit: string; status: string };
@@ -106,6 +107,7 @@ export function PricingCatalog({ token, organizationId, organizationName, role, 
       {selectedBook && <section className="price-entry-panel"><h3>Price entries · {selectedBook.code} ({selectedBook.currency})</h3>{canWrite && selectedBook.status !== "archived" && <form className="catalog-form" onSubmit={submitEntry}><label>Product<select required value={entryProduct} onChange={event => setEntryProduct(event.target.value)}><option value="">Select product</option>{products.filter(product => product.status === "active").map(product => <option key={product.id} value={product.id}>{product.sku} · {product.name}</option>)}</select></label><label>Unit price ({selectedBook.currency})<input required type="number" min="0" step="0.0001" value={unitPrice} onChange={event => setUnitPrice(event.target.value)} placeholder="99.00" /></label><label>Minimum quantity<input required type="number" min="1" step="1" value={minimumQuantity} onChange={event => setMinimumQuantity(event.target.value)} /></label><label>Effective from<input required type="date" value={entryStart} onChange={event => setEntryStart(event.target.value)} /></label><label>Effective to (optional)<input type="date" min={entryStart} value={entryEnd} onChange={event => setEntryEnd(event.target.value)} /></label><button disabled={busy || !products.some(product => product.id === entryProduct)}>Add price entry</button></form>}
       <div className="catalog-list">{entries.map(entry => <article key={entry.id}><div><b>{products.find(product => product.id === entry.productId)?.name ?? entry.productId}</b><small>{entry.currency} {entry.unitPrice} · min qty {entry.minimumQuantity} · {new Date(entry.effectiveFrom).toLocaleDateString()} – {entry.effectiveTo ? new Date(entry.effectiveTo).toLocaleDateString() : "open-ended"}</small></div></article>)}{!entries.length && <p className="muted">No price entries in this book yet.</p>}</div></section>}
     </>}
-    <p className="fine-print">Price book currency is fixed per book. No foreign-exchange conversion, tax calculation, quote pricing or discount approval is performed in this milestone. Use synthetic pricing data only.</p>
+    <p className="fine-print">Price book currency is fixed per book. Tax, foreign-exchange conversion and invoicing are outside this scope. Use synthetic pricing data only.</p>
+    <QuotesWorkspace token={token} organizationId={organizationId} role={role} />
   </section>;
 }
