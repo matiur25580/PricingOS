@@ -2,25 +2,27 @@
 
 ## Workspace boundaries
 
-- `apps/web`: React + TypeScript user interface, built with Vite.
-- `apps/api`: Express + TypeScript HTTP API.
-- MongoDB is the intended persistence layer; Mongoose is included at the API boundary but no pricing-domain collections are claimed in this milestone.
+- `apps/web`: React + TypeScript UI, built with Vite.
+- `apps/api`: Express + TypeScript API.
+- MongoDB/Mongoose persists identity, organizations, memberships and sessions.
 
 ## API conventions
 
 - Version routes under `/api/v1`.
 - Return structured JSON errors with stable machine-readable codes.
 - Validate environment variables at process startup.
-- Apply Helmet, a bounded JSON body parser, and an explicit web-origin CORS policy.
-- Health checks must not depend on MongoDB being available.
+- Apply Helmet, bounded JSON parsing and explicit credentialed CORS.
+- Health checks do not depend on MongoDB availability.
 
-## Security and commercial data
+## Security and tenancy
 
-- Do not commit secrets, customer price lists, contracts, or margin data.
-- Use synthetic catalog and quote data in development and tests.
-- Pricing calculations and approval decisions must be deterministic, auditable and versioned when introduced.
-- Future evidence/document references should use controlled storage metadata, not arbitrary filesystem paths.
+- Passwords use scrypt with independent random salts.
+- Access JWTs are short-lived and signed with HMAC-SHA256; protected requests also check persisted session and active account state.
+- Refresh tokens are opaque random values, stored as SHA-256 digests and rotated atomically.
+- Refresh cookies are HttpOnly, SameSite=Strict and Secure in production.
+- Membership is resolved server-side for every organization-scoped request.
+- Do not commit secrets or real customer pricing data. Use synthetic data.
 
 ## Current limitations
 
-This foundation does not yet provide authentication, organization tenancy, product catalogs, price books, quote CRUD, discount approvals, margin calculations, analytics, document storage, or production deployment configuration.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, product catalog, price books, quote CRUD, discount approvals, margin calculations, analytics or production deployment configuration.
