@@ -1,0 +1,4 @@
+import { describe, expect, it } from "vitest";
+import request from "supertest";
+import { app } from "./app.js";
+describe("quote governance access boundary",()=>{it("requires authentication to list quotes",async()=>{const response=await request(app).get("/api/v1/organizations/000000000000000000000001/quotes");expect(response.status).toBe(401);expect(response.body.error.code).toBe("UNAUTHENTICATED");});it("requires authentication to create quotes",async()=>{const response=await request(app).post("/api/v1/organizations/000000000000000000000001/quotes").send({});expect(response.status).toBe(401);});});
