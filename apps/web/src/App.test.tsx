@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "./App";
-describe("PricingOS identity experience", () => {
-  it("renders account creation and explains the next product milestone", () => {
+describe("PricingOS commercial workspace", () => {
+  it("describes the delivered catalog and upcoming governance capabilities accurately", () => {
     const html = renderToStaticMarkup(<App />);
-    expect(html).toContain("Create your workspace");
-    expect(html).toContain("Organization-scoped roles");
-    expect(html).toContain("Coming in milestone 3");
+    expect(html).toContain("Make every price");
+    expect(html).toContain("Price architecture");
+    expect(html).toContain("MILESTONE 3 AVAILABLE");
+    expect(html).toContain("Quote governance");
+    expect(html).toContain("PLANNED");
+    expect(html).toContain("Products and effective-dated price books");
   });
 });

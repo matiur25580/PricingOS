@@ -4,7 +4,7 @@
 
 - `apps/web`: React + TypeScript UI, built with Vite.
 - `apps/api`: Express + TypeScript API.
-- MongoDB/Mongoose persists identity, organizations, memberships and sessions.
+- MongoDB/Mongoose persists identity, organizations, memberships, sessions, products, price books, price entries and audit events.
 
 ## API conventions
 
@@ -25,4 +25,13 @@
 
 ## Current limitations
 
-No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, product catalog, price books, quote CRUD, discount approvals, margin calculations, analytics or production deployment configuration.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, quote CRUD, discount approvals, margin calculations, FX conversion, tax calculation, invoicing, analytics or production deployment configuration.
+
+
+## Milestone 3 — pricing catalog and price books
+
+- Products and price books use organization-scoped unique identifiers and compound query indexes.
+- Price book entries reference an active product from the same organization and inherit the book currency.
+- Price entry periods must fit within the parent book period. Overlapping periods for the same product and book are rejected.
+- Product, book and price-entry writes are restricted to owner/admin/pricing_manager and append audit events.
+- Currency conversion and quote/discount workflows are intentionally deferred.

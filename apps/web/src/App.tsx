@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PricingCatalog } from "./PricingCatalog.js";
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
 type Mode = "register" | "login";
 type Profile = { id: string; name: string; email: string };
@@ -12,6 +13,7 @@ export function App() {
   const [token, setToken] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [organizations, setOrganizations] = useState<Org[]>([]);
+  const [selectedOrg, setSelectedOrg] = useState<Org | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function request(path: string, options: RequestInit = {}, accessToken = token) {
@@ -50,7 +52,7 @@ export function App() {
   }
   async function logout() {
     try { await request("/auth/logout", { method: "POST" }, ""); }
-    finally { setToken(""); setProfile(null); setOrganizations([]); }
+    finally { setToken(""); setProfile(null); setOrganizations([]); setSelectedOrg(null); }
   }
   async function createOrganization() {
     const value = window.prompt("New organization name");
@@ -64,13 +66,15 @@ export function App() {
       <p className="eyebrow">ENTERPRISE PRICING & QUOTATION</p>
       <h1>Make every price<br /><em>a deliberate decision.</em></h1>
       <p className="intro">A governed commercial workspace for sales and finance teams to shape offers, control discounting and understand the economics behind every quote.</p>
-      <div className="hero-meta"><span className="pulse" /> Organization-aware identity foundation <span className="dot">·</span> Pricing workflows follow in milestone 3</div>
+      <div className="hero-meta"><span className="pulse" /> Organization-aware pricing catalog <span className="dot">·</span> Products and effective-dated price books</div>
     </section>
     {profile ? <section className="panel workspace">
       <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
-      <div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
-      <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><span className="arrow">↗</span></article>)}</div>
-      <p className="note">Organization membership and roles are resolved by the API. An organization ID alone never grants access.</p>
+      {selectedOrg ? <PricingCatalog token={token} organizationId={selectedOrg.id} organizationName={selectedOrg.name} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /> : <>
+        <div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
+        <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><button className="secondary" onClick={() => setSelectedOrg(org)}>Open catalog</button></article>)}</div>
+        <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p>
+      </>}
     </section> : <section className="panel auth-panel">
       <div className="auth-copy"><p className="eyebrow">IDENTITY & TENANCY</p><h2>{mode === "register" ? "Create your workspace" : "Welcome back"}</h2><p className="muted">One account for your commercial teams, with organization membership enforced server-side.</p><div className="security-points"><span>✓ Salted password hashing</span><span>✓ Rotating HttpOnly sessions</span><span>✓ Organization-scoped roles</span></div></div>
       <div className="auth-form-wrap"><div className="tabs"><button className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>Create account</button><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Sign in</button></div>
@@ -86,8 +90,8 @@ export function App() {
       </div>
     </section>}
     <section className="roadmap"><div className="section-head"><div><p className="eyebrow">PRODUCT ROADMAP</p><h2>Commercial control, end to end</h2></div><span className="count">03 CAPABILITIES</span></div>
-      <div className="modules">{[{title:"Price architecture",detail:"Products, price books and commercial terms"},{title:"Quote governance",detail:"Versioned proposals and discount approvals"},{title:"Margin intelligence",detail:"Contribution, exceptions and outcomes"}].map((item,index)=><article className="module" key={item.title}><span className="number">0{index+1}</span><div><h3>{item.title}</h3><p>{item.detail}</p><small>Coming in milestone 3+</small></div><span className="arrow">↗</span></article>)}</div>
+      <div className="modules">{[{title:"Price architecture",detail:"Products, price books and commercial terms"},{title:"Quote governance",detail:"Versioned proposals and discount approvals"},{title:"Margin intelligence",detail:"Contribution, exceptions and outcomes"}].map((item,index)=><article className="module" key={item.title}><span className="number">0{index+1}</span><div><h3>{item.title}</h3><p>{item.detail}</p><small>{index === 0 ? "MILESTONE 3 AVAILABLE" : "PLANNED"}</small></div><span className="arrow">↗</span></article>)}</div>
     </section>
-    <footer><span>PRICINGOS / IDENTITY & ORGANIZATION TENANCY</span><span>Built for transparent commercial decisions</span></footer>
+    <footer><span>PRICINGOS / PRICING CATALOG & PRICE BOOKS</span><span>Built for transparent commercial decisions</span></footer>
   </main>;
 }
