@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { QuotesWorkspace } from "./QuotesWorkspace.js";
+import { PricingIntelligence } from "./PricingIntelligence.js";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
 type Product = { id: string; sku: string; name: string; category: string; baseUnit: string; status: string };
@@ -11,7 +12,7 @@ export function PricingCatalog({ token, organizationId, organizationName, role, 
   const [books, setBooks] = useState<PriceBook[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selectedBookId, setSelectedBookId] = useState("");
-  const [tab, setTab] = useState<"products" | "books">("products");
+  const [tab, setTab] = useState<"products" | "books" | "intelligence">("products");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -96,7 +97,8 @@ export function PricingCatalog({ token, organizationId, organizationName, role, 
   return <section className="catalog-workspace">
     <div className="section-head"><div><p className="eyebrow">MILESTONE 3 · PRICING CATALOG</p><h2>{organizationName} · Price architecture</h2><p className="muted">Organization-scoped products, multi-currency price books and effective-dated price entries.</p></div><button className="secondary" onClick={onBack}>← Workspaces</button></div>
     {error && <p className="message error" role="alert">{error}</p>}{notice && <p className="message" role="status">{notice}</p>}
-    <div className="catalog-tabs"><button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}>Products · {products.length}</button><button className={tab === "books" ? "active" : ""} onClick={() => setTab("books")}>Price books · {books.length}</button></div>
+    <div className="catalog-tabs"><button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}>Products · {products.length}</button><button className={tab === "books" ? "active" : ""} onClick={() => setTab("books")}>Price books · {books.length}</button><button className={tab === "intelligence" ? "active" : ""} onClick={() => setTab("intelligence")}>Pricing intelligence</button></div>
+    {tab === "intelligence" && <PricingIntelligence token={token} organizationId={organizationId} role={role} />}
     {tab === "products" && <>
       {canWrite && <form className="catalog-form" onSubmit={submitProduct}><h3>Register product</h3><label>SKU<input required minLength={2} maxLength={48} value={sku} onChange={event => setSku(event.target.value.toUpperCase())} placeholder="PLATFORM-PRO" /></label><label>Product name<input required minLength={2} maxLength={180} value={productName} onChange={event => setProductName(event.target.value)} placeholder="Enterprise Platform" /></label><label>Category<input required minLength={2} maxLength={100} value={category} onChange={event => setCategory(event.target.value)} /></label><label>Base unit<input required maxLength={32} value={baseUnit} onChange={event => setBaseUnit(event.target.value)} placeholder="seat, license, unit" /></label><button disabled={busy}>Add product</button></form>}
       <div className="catalog-list">{products.map(product => <article key={product.id}><div><b>{product.name}</b><small>{product.sku} · {product.category} · per {product.baseUnit}</small></div><span className={"catalog-status " + product.status}>{product.status}</span></article>)}{!products.length && <p className="muted">No products registered in this organization yet.</p>}</div>
@@ -108,6 +110,6 @@ export function PricingCatalog({ token, organizationId, organizationName, role, 
       <div className="catalog-list">{entries.map(entry => <article key={entry.id}><div><b>{products.find(product => product.id === entry.productId)?.name ?? entry.productId}</b><small>{entry.currency} {entry.unitPrice} · min qty {entry.minimumQuantity} · {new Date(entry.effectiveFrom).toLocaleDateString()} – {entry.effectiveTo ? new Date(entry.effectiveTo).toLocaleDateString() : "open-ended"}</small></div></article>)}{!entries.length && <p className="muted">No price entries in this book yet.</p>}</div></section>}
     </>}
     <p className="fine-print">Price book currency is fixed per book. Tax, foreign-exchange conversion and invoicing are outside this scope. Use synthetic pricing data only.</p>
-    <QuotesWorkspace token={token} organizationId={organizationId} role={role} />
+    {tab !== "intelligence" && <QuotesWorkspace token={token} organizationId={organizationId} role={role} />}
   </section>;
 }
