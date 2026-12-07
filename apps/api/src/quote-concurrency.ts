@@ -18,7 +18,7 @@ export function quoteDecisionCompareAndSetFilter(
   quoteId: string,
   organizationId: string,
   currentVersion: number,
-  requesterId: string
+  actingUserId: string
 ) {
   return {
     _id: quoteId,
@@ -26,6 +26,6 @@ export function quoteDecisionCompareAndSetFilter(
     currentVersion,
     status: "pending_approval",
     "approval.status": "pending",
-    "approval.requestedBy": { $ne: requesterId }
+    "approval.requestedBy": { $ne: actingUserId }
   } as const;
 }
