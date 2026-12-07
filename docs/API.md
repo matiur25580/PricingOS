@@ -57,8 +57,8 @@ Price-book code is unique per organization. Currency is a three-letter uppercase
 |---|---|---|---|
 | GET | `/organizations/:organizationId/quotes?page=1&limit=25&status=` | Active member | Tenant-scoped quote page; limit capped at 100 |
 | POST | `/organizations/:organizationId/quotes` | Owner/admin/pricing_manager | Creates quote and version 1; body: title, optional customerReference, priceBookId, effectiveAt, 1–100 lines |
-| POST | `/organizations/:organizationId/quotes/:quoteId/versions` | Owner/admin/pricing_manager | Creates a new quote version; accepted/expired quotes cannot be revised |
-| POST | `/organizations/:organizationId/quotes/:quoteId/decision` | Owner/admin/pricing_manager | Body: decision approve/reject and optional note (max 1,000); requester cannot decide own quote |
+| POST | `/organizations/:organizationId/quotes/:quoteId/versions` | Owner/admin/pricing_manager | Creates a new quote version; accepted/expired quotes cannot be revised. The update atomically compares the observed version and status; stale concurrent revisions return 409 `QUOTE_CHANGED_CONCURRENTLY` |
+| POST | `/organizations/:organizationId/quotes/:quoteId/decision` | Owner/admin/pricing_manager | Body: decision approve/reject and optional note (max 1,000); requester cannot decide own quote. The decision atomically requires the same current version and pending approval state; stale or competing decisions return 409 `QUOTE_CHANGED_CONCURRENTLY` |
 
 Each line requires productId and integer quantity (1–1,000,000); discountPercent defaults to 0 and must be 0–100. Price, currency, product identity and totals are snapshotted from the active tenant price book; clients cannot supply price or organization identity. A maximum line discount above 10% requires approval; 10% or below does not. This is a fixed initial policy, not a configurable policy engine. Quote status includes draft, pending_approval, approved, rejected, sent, accepted and expired. Version creation and approval decisions emit organization-scoped audit events.
 
