@@ -22,13 +22,18 @@ export function createAccessToken(userId: string, sessionId: string): string {
 }
 export function verifyAccessToken(token: string): { userId: string; sessionId: string } | null {
   try {
-    const [header, payload, signature] = token.split(".");
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [header, payload, signature] = parts;
     if (!header || !payload || !signature) return null;
     const parsedHeader = JSON.parse(Buffer.from(header, "base64url").toString()) as { alg?: string; typ?: string };
     if (parsedHeader.alg !== "HS256" || parsedHeader.typ !== "JWT") return null;
     const content = `${header}.${payload}`;
     const expected = createHmac("sha256", env.JWT_SECRET).update(content).digest();
     const actual = Buffer.from(signature, "base64url");
+    // Node's base64url decoder accepts non-canonical encodings whose unused trailing
+    // bits differ but decode to the same bytes. Reject those alternate spellings.
+    if (actual.toString("base64url") !== signature) return null;
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString()) as { sub?: string; sid?: string; exp?: number };
     if (!decoded.sub || !decoded.sid || !decoded.exp || decoded.exp <= Math.floor(Date.now() / 1000)) return null;
