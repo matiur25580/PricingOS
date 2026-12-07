@@ -4,9 +4,15 @@ import { Quote } from "../models/Quote.js";
 import { requireOrganizationRole } from "../middleware/auth.js";
 
 export const pricingIntelligenceRouter = Router();
+export function isPricingDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 const querySchema = z.object({
-  from: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),
-  to: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional()
+  from: z.string().refine(isPricingDate).optional(),
+  to: z.string().refine(isPricingDate).optional()
 });
 const roles = ["owner", "admin", "pricing_manager", "finance"] as const;
 const round = (value: number) => Number(value.toFixed(4));

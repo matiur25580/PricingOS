@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "./app.js";
-import { resolvePricingWindow } from "./routes/pricing-intelligence.js";
+import { isPricingDate, resolvePricingWindow } from "./routes/pricing-intelligence.js";
+
+describe("pricing intelligence date query validation", () => {
+  it("accepts calendar dates and rejects malformed or impossible dates", () => {
+    expect(isPricingDate("2026-12-07")).toBe(true);
+    expect(isPricingDate("2026-02-30")).toBe(false);
+    expect(isPricingDate("2026-2-07")).toBe(false);
+    expect(isPricingDate("not-a-date")).toBe(false);
+  });
+});
 
 describe("pricing intelligence date window", () => {
   const now = new Date("2026-12-07T12:00:00.000Z");
