@@ -25,7 +25,7 @@
 
 ## Current limitations
 
-No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, quote CRUD, discount approvals, margin calculations, FX conversion, tax calculation, invoicing, analytics or production deployment configuration.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, FX conversion, tax calculation, invoicing, recognized-revenue reporting or production deployment configuration. Pricing intelligence is quote-snapshot analysis only; it does not infer recognized revenue or margin.
 
 
 ## Milestone 3 — pricing catalog and price books
@@ -35,3 +35,14 @@ No MFA/SSO, email verification, password reset, rate limiting, account lockout, 
 - Price entry periods must fit within the parent book period. Overlapping periods for the same product and book are rejected.
 - Product, book and price-entry writes are restricted to owner/admin/pricing_manager and append audit events.
 - Currency conversion and quote/discount workflows are intentionally deferred.
+
+
+## Milestone 5 — pricing intelligence
+
+- `GET /api/v1/organizations/:organizationId/pricing-intelligence?from=YYYY-MM-DD&to=YYYY-MM-DD` returns organization-scoped commercial summaries for owner, admin, pricing_manager and finance memberships.
+- The default window is the trailing 90 UTC calendar days. Explicit windows are inclusive and limited to 366 days; requests matching more than 5,000 quotes must narrow the period.
+- Summaries use each quote's current version and report quote counts, gross snapshot value, discount value, net quoted value, pending-approval value, approved/accepted value and weighted discount percentage.
+- Discount bands classify quotes by maximum line discount. Top quoted products are ranked within their currency by snapshot line value.
+- Currency groups are never combined. Taxes, FX conversion, cost/margin, recognized revenue, payments and actual realized outcomes are not inferred.
+- The React pricing intelligence workspace supports a date filter and clearly labels the data as quote snapshots. It is read-only and does not modify quotes or approvals.
+- Analytics are computed from the tenant's quote records at request time; no materialized analytics store or background refresh job is introduced in this milestone.

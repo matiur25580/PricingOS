@@ -8,9 +8,9 @@ Enterprise pricing and quotation workspace for B2B sales and finance teams.
 2. **Identity and organization tenancy** — account registration/login, salted password hashing, short-lived access JWTs, rotating HttpOnly refresh sessions, organization provisioning, membership and role checks.
 3. **Pricing catalog and price books** — tenant-scoped product catalog, currency-specific price books, effective-dated price entries and organization-scoped audit events.
 4. **Quotes and discount governance** — versioned quote snapshots, price-book-derived totals, a deterministic 10% discount approval threshold and separation-of-duties decisions.
-5. **Pricing intelligence** — planned: portfolio reporting and commercial performance analytics.
+5. **Pricing intelligence** — tenant-scoped quote-snapshot analytics by currency, discount bands, approval exposure and top quoted products, with bounded date windows and finance/pricing role access.
 
-Capabilities are considered implemented only when represented in code and validated. See [pricing catalog and price books](docs/pricing-catalog-and-price-books.md) and [identity and tenancy design](docs/identity-and-tenancy.md).
+Capabilities are considered implemented only when represented in code and validated. See [pricing catalog and price books](docs/pricing-catalog-and-price-books.md), [identity and tenancy design](docs/identity-and-tenancy.md), [quotes and discount governance](docs/quotes-and-discount-governance.md) and [pricing intelligence](docs/pricing-intelligence.md).
 
 ## Local development
 
