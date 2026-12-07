@@ -26,17 +26,21 @@ export function verifyAccessToken(token: string): { userId: string; sessionId: s
     if (parts.length !== 3) return null;
     const [header, payload, signature] = parts;
     if (!header || !payload || !signature) return null;
-    const parsedHeader = JSON.parse(Buffer.from(header, "base64url").toString()) as { alg?: string; typ?: string };
+    if (![header, payload, signature].every(part => /^[A-Za-z0-9_-]+$/.test(part))) return null;
+    const headerBytes = Buffer.from(header, "base64url");
+    const payloadBytes = Buffer.from(payload, "base64url");
+    const actual = Buffer.from(signature, "base64url");
+    if (headerBytes.toString("base64url") !== header || payloadBytes.toString("base64url") !== payload || actual.toString("base64url") !== signature) return null;
+    const parsedHeader = JSON.parse(headerBytes.toString()) as { alg?: string; typ?: string };
     if (parsedHeader.alg !== "HS256" || parsedHeader.typ !== "JWT") return null;
     const content = `${header}.${payload}`;
     const expected = createHmac("sha256", env.JWT_SECRET).update(content).digest();
-    const actual = Buffer.from(signature, "base64url");
-    // Node's base64url decoder accepts non-canonical encodings whose unused trailing
-    // bits differ but decode to the same bytes. Reject those alternate spellings.
-    if (actual.toString("base64url") !== signature) return null;
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
-    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString()) as { sub?: string; sid?: string; exp?: number };
-    if (!decoded.sub || !decoded.sid || !decoded.exp || decoded.exp <= Math.floor(Date.now() / 1000)) return null;
+    const decoded = JSON.parse(payloadBytes.toString()) as { sub?: unknown; sid?: unknown; iat?: unknown; exp?: unknown };
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof decoded.sub !== "string" || !decoded.sub || typeof decoded.sid !== "string" || !decoded.sid) return null;
+    if (typeof decoded.iat !== "number" || !Number.isFinite(decoded.iat) || decoded.iat > now) return null;
+    if (typeof decoded.exp !== "number" || !Number.isFinite(decoded.exp) || decoded.exp <= now || decoded.exp <= decoded.iat) return null;
     return { userId: decoded.sub, sessionId: decoded.sid };
   } catch { return null; }
 }
