@@ -11,5 +11,4 @@ const schema = new Schema({
 
 schema.index({ organizationId: 1, createdAt: -1 });
 
-export const AuditEvent: mongoose.Model<any> =
-  (mongoose.models.PricingAuditEvent as mongoose.Model<any> | undefined) ?? mongoose.model<any>("PricingAuditEvent", schema);
+export const AuditEvent = ((mongoose.models.PricingAuditEvent as mongoose.Model<any> | undefined) ?? mongoose.model<any>("PricingAuditEvent", schema)) as unknown as mongoose.Model<any>;

@@ -26,7 +26,7 @@ const sessionSchema = new Schema({
   userAgent: { type: String, maxlength: 500 },
   ipAddress: { type: String, maxlength: 80 }
 }, { timestamps: true });
-export const User: mongoose.Model<any> = (mongoose.models.User as mongoose.Model<any> | undefined) ?? mongoose.model<any>("User", userSchema);
-export const Organization: mongoose.Model<any> = (mongoose.models.Organization as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Organization", organizationSchema);
-export const Membership: mongoose.Model<any> = (mongoose.models.Membership as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Membership", membershipSchema);
-export const Session: mongoose.Model<any> = (mongoose.models.Session as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Session", sessionSchema);
+export const User = ((mongoose.models.User as mongoose.Model<any> | undefined) ?? mongoose.model<any>("User", userSchema)) as unknown as mongoose.Model<any>;
+export const Organization = ((mongoose.models.Organization as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Organization", organizationSchema)) as unknown as mongoose.Model<any>;
+export const Membership = ((mongoose.models.Membership as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Membership", membershipSchema)) as unknown as mongoose.Model<any>;
+export const Session = ((mongoose.models.Session as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Session", sessionSchema)) as unknown as mongoose.Model<any>;
