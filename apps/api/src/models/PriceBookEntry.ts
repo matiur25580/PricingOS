@@ -16,5 +16,4 @@ const schema = new Schema({
 schema.index({ organizationId: 1, priceBookId: 1, productId: 1, effectiveFrom: 1 }, { unique: true });
 schema.index({ organizationId: 1, priceBookId: 1, effectiveFrom: 1, effectiveTo: 1 });
 
-export const PriceBookEntry: mongoose.Model<any> =
-  (mongoose.models.PriceBookEntry as mongoose.Model<any> | undefined) ?? mongoose.model<any>("PriceBookEntry", schema);
+export const PriceBookEntry = ((mongoose.models.PriceBookEntry as mongoose.Model<any> | undefined) ?? mongoose.model<any>("PriceBookEntry", schema)) as unknown as mongoose.Model<any>;
