@@ -26,4 +26,4 @@ const schema = new Schema({
 }, { timestamps: true });
 schema.index({ organizationId: 1, quoteNumber: 1 }, { unique: true });
 schema.index({ organizationId: 1, status: 1, updatedAt: -1 });
-export const Quote: mongoose.Model<any> = (mongoose.models.Quote as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Quote", schema);
+export const Quote = ((mongoose.models.Quote as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Quote", schema)) as unknown as mongoose.Model<any>;
