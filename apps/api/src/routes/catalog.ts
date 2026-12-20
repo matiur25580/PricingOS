@@ -120,7 +120,7 @@ catalogRouter.patch("/organizations/:organizationId/products/:productId", requir
     await product.save();
     await audit(req.membership!.organizationId, req.auth!.userId, "product.updated", "product", String(product._id), { changedFields: Object.keys(data) });
     res.json({ product: productView(product) });
-  } catch (error) { next(error); }
+  } catch (error) { handleCatalogError(error, res, next); }
 });
 
 catalogRouter.get("/organizations/:organizationId/price-books", requireOrganizationRole(), async (req, res, next) => {
@@ -131,7 +131,7 @@ catalogRouter.get("/organizations/:organizationId/price-books", requireOrganizat
     if (req.query.currency) filter.currency = String(req.query.currency).toUpperCase();
     const [items, total] = await Promise.all([PriceBook.find(filter).sort({ effectiveFrom: -1, name: 1 }).skip((page - 1) * limit).limit(limit).lean(), PriceBook.countDocuments(filter)]);
     res.json({ items: items.map(bookView), total, page, limit });
-  } catch (error) { next(error); }
+  } catch (error) { handleCatalogError(error, res, next); }
 });
 
 catalogRouter.post("/organizations/:organizationId/price-books", requireOrganizationRole(...writers), async (req, res, next) => {
@@ -142,7 +142,7 @@ catalogRouter.post("/organizations/:organizationId/price-books", requireOrganiza
     res.status(201).json({ priceBook: bookView(book) });
   } catch (error) {
     if (duplicate(error)) { res.status(409).json({ error: { code: "PRICE_BOOK_CODE_IN_USE", message: "A price book with this code already exists in this organization." } }); return; }
-    next(error);
+    handleCatalogError(error, res, next);
   }
 });
 
@@ -169,7 +169,7 @@ catalogRouter.patch("/organizations/:organizationId/price-books/:priceBookId", r
     await book.save();
     await audit(req.membership!.organizationId, req.auth!.userId, "price_book.updated", "price_book", String(book._id), { changedFields: Object.keys(data), status: book.status });
     res.json({ priceBook: bookView(book) });
-  } catch (error) { next(error); }
+  } catch (error) { handleCatalogError(error, res, next); }
 });
 
 catalogRouter.get("/organizations/:organizationId/price-books/:priceBookId/entries", requireOrganizationRole(), async (req, res, next) => {
@@ -187,7 +187,7 @@ catalogRouter.get("/organizations/:organizationId/price-books/:priceBookId/entri
     }
     const [items, total] = await Promise.all([PriceBookEntry.find(filter).sort({ effectiveFrom: -1 }).skip((page - 1) * limit).limit(limit).lean(), PriceBookEntry.countDocuments(filter)]);
     res.json({ items: items.map(entryView), total, page, limit, currency: book.currency });
-  } catch (error) { next(error); }
+  } catch (error) { handleCatalogError(error, res, next); }
 });
 
 catalogRouter.post("/organizations/:organizationId/price-books/:priceBookId/entries", requireOrganizationRole(...writers), async (req, res, next) => {
@@ -220,7 +220,7 @@ catalogRouter.post("/organizations/:organizationId/price-books/:priceBookId/entr
     res.status(201).json({ entry: entryView(entry) });
   } catch (error) {
     if (duplicate(error)) { res.status(409).json({ error: { code: "PRICE_PERIOD_CONFLICT", message: "An entry already exists for this product and effective start date." } }); return; }
-    next(error);
+    handleCatalogError(error, res, next);
   }
 });
 
@@ -251,7 +251,7 @@ catalogRouter.patch("/organizations/:organizationId/price-books/:priceBookId/ent
     await entry.save();
     await audit(req.membership!.organizationId, req.auth!.userId, "price_book_entry.updated", "price_book_entry", String(entry._id), { changedFields: Object.keys(data) });
     res.json({ entry: entryView(entry) });
-  } catch (error) { next(error); }
+  } catch (error) { handleCatalogError(error, res, next); }
 });
 
 export default catalogRouter;
