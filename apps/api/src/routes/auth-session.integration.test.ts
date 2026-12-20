@@ -51,7 +51,7 @@ describeWithMongo("authentication session lifecycle integration", () => {
     };
   }
 
-  function cookieFrom(response: request.Response): string {
+  function cookieFrom(response: { headers: Record<string, any> }): string {
     const cookies = response.headers["set-cookie"] as string[] | undefined;
     const cookie = cookies?.find(value => value.startsWith("pricingos_refresh="));
     if (!cookie) throw new Error("Expected refresh cookie was not set.");
