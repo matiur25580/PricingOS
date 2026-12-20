@@ -60,8 +60,8 @@ export function App() {
     try { await request("/auth/organizations", { method: "POST", body: JSON.stringify({ name: value }) }); await hydrate(token); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Unable to create organization."); }
   }
-  return <main className="shell">
-    <nav><div className="brand"><span className="brand-mark">P</span> PricingOS</div><span className="environment">{profile ? "SECURE WORKSPACE" : "IDENTITY & TENANCY"}</span></nav>
+  return <><a className="skip-link" href="#main-content">Skip to main content</a><main id="main-content" className="shell">
+    <nav aria-label="Primary"><div className="brand"><span className="brand-mark">P</span> PricingOS</div><span className="environment">{profile ? "SECURE WORKSPACE" : "IDENTITY & TENANCY"}</span></nav>
     <section className="hero">
       <p className="eyebrow">ENTERPRISE PRICING & QUOTATION</p>
       <h1>Make every price<br /><em>a deliberate decision.</em></h1>
@@ -69,15 +69,15 @@ export function App() {
       <div className="hero-meta"><span className="pulse" /> Organization-aware pricing catalog <span className="dot">·</span> Products and effective-dated price books</div>
     </section>
     {profile ? <section className="panel workspace">
-      <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
+      <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button type="button" className="secondary" onClick={logout}>Sign out</button></div>
       {selectedOrg ? <PricingCatalog token={token} organizationId={selectedOrg.id} organizationName={selectedOrg.name} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /> : <>
-        <div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
-        <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><button className="secondary" onClick={() => setSelectedOrg(org)}>Open catalog</button></article>)}</div>
+        <div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button type="button" onClick={createOrganization}>＋ New organization</button></div>
+        <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><button type="button" className="secondary" onClick={() => setSelectedOrg(org)} aria-label={`Open ${org.name} catalog`}>Open catalog</button></article>)}</div>
         <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p>
       </>}
     </section> : <section className="panel auth-panel">
       <div className="auth-copy"><p className="eyebrow">IDENTITY & TENANCY</p><h2>{mode === "register" ? "Create your workspace" : "Welcome back"}</h2><p className="muted">One account for your commercial teams, with organization membership enforced server-side.</p><div className="security-points"><span>✓ Salted password hashing</span><span>✓ Rotating HttpOnly sessions</span><span>✓ Organization-scoped roles</span></div></div>
-      <div className="auth-form-wrap"><div className="tabs"><button className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>Create account</button><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Sign in</button></div>
+      <div className="auth-form-wrap"><div className="tabs" role="tablist" aria-label="Account access"><button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>Create account</button><button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Sign in</button></div>
         <form onSubmit={submit}>
           {mode === "register" && <label>Full name<input required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></label>}
           <label>Work email<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></label>
@@ -93,5 +93,5 @@ export function App() {
       <div className="modules">{[{title:"Price architecture",detail:"Products, price books and commercial terms"},{title:"Quote governance",detail:"Versioned proposals and discount approvals"},{title:"Margin intelligence",detail:"Contribution, exceptions and outcomes"}].map((item,index)=><article className="module" key={item.title}><span className="number">0{index+1}</span><div><h3>{item.title}</h3><p>{item.detail}</p><small>{index === 0 ? "MILESTONE 3 AVAILABLE" : "PLANNED"}</small></div><span className="arrow">↗</span></article>)}</div>
     </section>
     <footer><span>PRICINGOS / PRICING CATALOG & PRICE BOOKS</span><span>Built for transparent commercial decisions</span></footer>
-  </main>;
+  </main></>;
 }
