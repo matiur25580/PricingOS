@@ -230,7 +230,3 @@ describeWithMongo("quote transaction integration", () => {
     expect(await Quote.countDocuments({ organizationId: organizationA })).toBe(1);
   });
 });
-
-afterAll(async () => {
-  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
-});
