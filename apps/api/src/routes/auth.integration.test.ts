@@ -64,7 +64,7 @@ describeWithMongo("organization member role security integration", () => {
   beforeAll(async () => {
     const uri = process.env.MONGODB_URI;
     if (!uri) throw new Error("MONGODB_URI is required for authorization integration tests.");
-    await mongoose.connect(uri);
+    await mongoose.connect(uri, { dbName: "pricingos_auth_integration" });
     await Promise.all([User.init(), Organization.init(), Membership.init(), Session.init(), AuditEvent.init()]);
   }, 30_000);
 
