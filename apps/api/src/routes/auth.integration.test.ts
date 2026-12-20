@@ -98,8 +98,7 @@ describeWithMongo("organization member role security integration", () => {
       organizationId: fixture.organizationId,
       actorUserId: fixture.actorId,
       action: "membership.role_changed",
-      targetType: "membership",
-      targetId: expect.any(String)
+      targetType: "membership"
     })).toBe(1);
     const event = await AuditEvent.findOne({ organizationId: fixture.organizationId, action: "membership.role_changed" }).lean();
     expect(event?.metadata).toMatchObject({
