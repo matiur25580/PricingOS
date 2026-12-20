@@ -2,7 +2,7 @@ const MONEY_SCALE = 10_000n;
 const MAX_SAFE_MONEY_UNITS = BigInt(Number.MAX_SAFE_INTEGER);
 
 function parseUnitPrice(value: string): bigint {
-  const match = /^(?:0|[1-9]\\d{0,11})(?:\\.(\\d{1,4}))?$/.exec(value);
+  const match = /^(?:0|[1-9]\d{0,11})(?:\.(\d{1,4}))?$/.exec(value);
   if (!match) throw new RangeError("Unit price must be a non-negative decimal with at most four fractional digits.");
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * MONEY_SCALE + BigInt(fraction.padEnd(4, "0") || "0");
@@ -12,7 +12,7 @@ function decimalRatio(value: number): { numerator: bigint; denominator: bigint }
   if (!Number.isFinite(value) || value < 0 || value > 100) {
     throw new RangeError("Discount percentage must be between 0 and 100.");
   }
-  const match = /^(\\d+)(?:\\.(\\d+))?(?:e([+-]?\\d+))?$/i.exec(value.toString());
+  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(value.toString());
   if (!match) throw new RangeError("Discount percentage is not a supported decimal.");
   const fraction = match[2] ?? "";
   const exponent = Number(match[3] ?? 0);
@@ -54,5 +54,5 @@ export function formatQuoteAmount(units: bigint): string {
   const absolute = units < 0n ? -units : units;
   const whole = absolute / MONEY_SCALE;
   const fraction = (absolute % MONEY_SCALE).toString().padStart(4, "0");
-  return `${sign}${whole}.${fraction}`;
+  return sign + whole.toString() + "." + fraction;
 }
