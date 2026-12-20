@@ -9,11 +9,35 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/pricingos_test?replicaSet=rs0
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Initialize MongoDB replica set
+        run: |
+          docker exec "${{ job.services.mongodb.id }}" mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 30); do
+            primary=$(docker exec "${{ job.services.mongodb.id }}" mongosh --quiet --eval 'db.hello().isWritablePrimary')
+            if [ "$primary" = "true" ]; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "MongoDB replica set did not elect a primary." >&2
+          exit 1
       - run: npm install
       - run: npm run typecheck
       - run: npm test
