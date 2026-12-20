@@ -1,6 +1,9 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { z } from "zod";
+import { AuditEvent } from "../models/AuditEvent.js";
 import { Membership, Organization, Session, User } from "../models/index.js";
+import { withMongoTransaction } from "../mongo-transaction.js";
 import { createAccessToken, digestToken, hashPassword, newRefreshToken, verifyPassword } from "../security/tokens.js";
 import { env } from "../config/env.js";
 import { requireAuth, requireOrganizationRole } from "../middleware/auth.js";
@@ -102,12 +105,75 @@ authRouter.get("/organizations/:organizationId/members", requireAuth, requireOrg
 });
 authRouter.patch("/organizations/:organizationId/members/:userId/role", requireAuth, requireOrganizationRole("owner", "admin"), async (request, response) => {
   const parsed = z.object({ role: z.enum(memberRoles) }).safeParse(request.body);
-  if (!parsed.success) { response.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Choose a supported organization role." } }); return; }
-  const target = await Membership.findOne({ organizationId: request.membership!.organizationId, userId: request.params.userId, status: "active" });
-  if (!target) { response.status(404).json({ error: { code: "MEMBER_NOT_FOUND", message: "Member not found." } }); return; }
-  if (target.role === "owner") { response.status(409).json({ error: { code: "OWNER_PROTECTED", message: "Owner role cannot be changed through member administration." } }); return; }
-  if (request.membership!.role === "admin" && parsed.data.role === "admin") { response.status(403).json({ error: { code: "FORBIDDEN", message: "Only an owner can assign administrator access." } }); return; }
-  target.role = parsed.data.role;
-  await target.save();
-  response.json({ member: { userId: String(target.userId), role: target.role } });
+  if (!parsed.success) {
+    response.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Choose a supported organization role." } });
+    return;
+  }
+  if (!mongoose.isObjectIdOrHexString(request.params.userId)) {
+    response.status(400).json({ error: { code: "INVALID_MEMBER", message: "Invalid member identifier." } });
+    return;
+  }
+
+  const organizationId = request.membership!.organizationId;
+  const actorUserId = request.auth!.userId;
+  const actorRole = request.membership!.role;
+  const outcome = await withMongoTransaction(async (session) => {
+    const target = await Membership.findOne({
+      organizationId,
+      userId: request.params.userId,
+      status: "active"
+    }).session(session);
+
+    if (!target) return { status: 404 as const };
+    if (target.role === "owner") return { status: 409 as const, code: "OWNER_PROTECTED" as const };
+    if (actorRole === "admin" && target.role === "admin") {
+      return { status: 403 as const, code: "ADMIN_PEER_PROTECTED" as const };
+    }
+    if (actorRole === "admin" && parsed.data.role === "admin") {
+      return { status: 403 as const, code: "ADMIN_ASSIGNMENT_RESTRICTED" as const };
+    }
+
+    const previousRole = target.role;
+    target.role = parsed.data.role;
+    await target.save({ session });
+    await AuditEvent.create([{
+      organizationId,
+      actorUserId,
+      action: "membership.role_changed",
+      targetType: "membership",
+      targetId: String(target._id),
+      metadata: {
+        memberUserId: String(target.userId),
+        previousRole,
+        newRole: target.role
+      }
+    }], { session });
+
+    return {
+      status: 200 as const,
+      member: { userId: String(target.userId), role: target.role }
+    };
+  });
+
+  if (outcome.status === 404) {
+    response.status(404).json({ error: { code: "MEMBER_NOT_FOUND", message: "Member not found." } });
+    return;
+  }
+  if (outcome.status === 409) {
+    response.status(409).json({ error: { code: outcome.code, message: "Owner role cannot be changed through member administration." } });
+    return;
+  }
+  if (outcome.status === 403) {
+    response.status(403).json({
+      error: {
+        code: "FORBIDDEN",
+        message: outcome.code === "ADMIN_PEER_PROTECTED"
+          ? "Only an owner can change an administrator's role."
+          : "Only an owner can assign administrator access."
+      }
+    });
+    return;
+  }
+
+  response.json({ member: outcome.member });
 });
