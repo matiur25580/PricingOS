@@ -8,6 +8,7 @@ import { PriceBookEntry } from "../models/PriceBookEntry.js";
 import { AuditEvent } from "../models/AuditEvent.js";
 import { requireOrganizationRole } from "../middleware/auth.js";
 import { quoteDecisionCompareAndSetFilter, quoteVersionCompareAndSetFilter } from "../quote-concurrency.js";
+import { assertQuoteAmountsSupported, calculateQuoteLineAmounts, formatQuoteAmount } from "../quote-money.js";
 export const quotesRouter = Router();
 const writers = ["owner","admin","pricing_manager"] as const;
 const lineInput = z.object({ productId: z.string().refine(mongoose.isValidObjectId), quantity: z.number().int().min(1).max(1000000), discountPercent: z.number().min(0).max(100).default(0) });
@@ -16,19 +17,26 @@ const view = (q:any) => ({ id:String(q._id), quoteNumber:q.quoteNumber, title:q.
 async function buildVersion(orgId:string,userId:string,input:z.infer<typeof quoteInput>,version:number){
  const book=await PriceBook.findOne({_id:input.priceBookId,organizationId:orgId,status:"active",effectiveFrom:{$lte:new Date(input.effectiveAt)},$or:[{effectiveTo:null},{effectiveTo:{$gte:new Date(input.effectiveAt)}}]});
  if(!book) throw Object.assign(new Error("An active price book valid for the selected date is required."),{status:422,code:"PRICE_BOOK_UNAVAILABLE"});
- const lines=[]; let subtotal=0,discountTotal=0,maxDiscountPercent=0;
+ const lines=[]; let subtotalUnits=0n,discountTotalUnits=0n,maxDiscountPercent=0;
  for(const line of input.lines){
   const [product,entry]=await Promise.all([
    Product.findOne({_id:line.productId,organizationId:orgId,status:"active"}).select("sku name"),
    PriceBookEntry.findOne({organizationId:orgId,priceBookId:book._id,productId:line.productId,effectiveFrom:{$lte:new Date(input.effectiveAt)},$or:[{effectiveTo:null},{effectiveTo:{$gte:new Date(input.effectiveAt)}}],minimumQuantity:{$lte:line.quantity}}).sort({minimumQuantity:-1,effectiveFrom:-1})
   ]);
   if(!product||!entry) throw Object.assign(new Error("Every line must reference an active organization product with an effective price."),{status:422,code:"PRICE_ENTRY_UNAVAILABLE"});
-  const unit=Number(entry.unitPrice.toString()),gross=unit*line.quantity,discount=gross*line.discountPercent/100,total=gross-discount;
-  if(!Number.isFinite(total)||!Number.isSafeInteger(Math.round(total*10000))) throw Object.assign(new Error("Quote line amount is outside supported precision."),{status:422,code:"INVALID_AMOUNT"});
-  subtotal+=gross;discountTotal+=discount;maxDiscountPercent=Math.max(maxDiscountPercent,line.discountPercent);
-  lines.push({productId:product._id,sku:product.sku,productName:product.name,quantity:line.quantity,unitPrice:entry.unitPrice,discountPercent:line.discountPercent,lineTotal:mongoose.Types.Decimal128.fromString(total.toFixed(4))});
+  let amounts;
+  try {
+   amounts=calculateQuoteLineAmounts(entry.unitPrice.toString(),line.quantity,line.discountPercent);
+  } catch {
+   throw Object.assign(new Error("Quote line amount is outside supported precision."),{status:422,code:"INVALID_AMOUNT"});
+  }
+  subtotalUnits+=amounts.grossUnits;discountTotalUnits+=amounts.discountUnits;
+  try { assertQuoteAmountsSupported(subtotalUnits,discountTotalUnits); }
+  catch { throw Object.assign(new Error("Quote total is outside supported precision."),{status:422,code:"INVALID_AMOUNT"}); }
+  maxDiscountPercent=Math.max(maxDiscountPercent,line.discountPercent);
+  lines.push({productId:product._id,sku:product.sku,productName:product.name,quantity:line.quantity,unitPrice:entry.unitPrice,discountPercent:line.discountPercent,lineTotal:mongoose.Types.Decimal128.fromString(formatQuoteAmount(amounts.totalUnits))});
  }
- return {version,priceBookId:book._id,priceBookCode:book.code,currency:book.currency,lines,subtotal:mongoose.Types.Decimal128.fromString(subtotal.toFixed(4)),discountTotal:mongoose.Types.Decimal128.fromString(discountTotal.toFixed(4)),total:mongoose.Types.Decimal128.fromString((subtotal-discountTotal).toFixed(4)),maxDiscountPercent,createdBy:userId,createdAt:new Date()};
+ return {version,priceBookId:book._id,priceBookCode:book.code,currency:book.currency,lines,subtotal:mongoose.Types.Decimal128.fromString(formatQuoteAmount(subtotalUnits)),discountTotal:mongoose.Types.Decimal128.fromString(formatQuoteAmount(discountTotalUnits)),total:mongoose.Types.Decimal128.fromString(formatQuoteAmount(subtotalUnits-discountTotalUnits)),maxDiscountPercent,createdBy:userId,createdAt:new Date()};
 }
 quotesRouter.get("/organizations/:organizationId/quotes",requireOrganizationRole(),async(req,res,next)=>{try{const page=Math.max(1,Number(req.query.page)||1),limit=Math.min(100,Math.max(1,Number(req.query.limit)||25));const filter:any={organizationId:req.membership!.organizationId};if(["draft","pending_approval","approved","rejected","sent","accepted","expired"].includes(String(req.query.status)))filter.status=String(req.query.status);const [items,total]=await Promise.all([Quote.find(filter).sort({updatedAt:-1}).skip((page-1)*limit).limit(limit),Quote.countDocuments(filter)]);res.json({items:items.map(view),total,page,limit});}catch(e){next(e);}});
 quotesRouter.post("/organizations/:organizationId/quotes",requireOrganizationRole(...writers),async(req,res,next)=>{try{const input=quoteInput.parse(req.body),org=req.membership!.organizationId,user=req.auth!.userId;const version=await buildVersion(org,user,input,1);const quoteNumber="Q-"+new Date().getUTCFullYear()+"-"+new mongoose.Types.ObjectId().toString().slice(-8).toUpperCase();const needsApproval=version.maxDiscountPercent>10;const quote=await Quote.create({organizationId:org,quoteNumber,title:input.title,customerReference:input.customerReference,status:needsApproval?"pending_approval":"draft",currentVersion:1,versions:[version],approval:{status:needsApproval?"pending":"not_required",requestedBy:needsApproval?user:undefined},createdBy:user,updatedBy:user});await AuditEvent.create({organizationId:org,actorUserId:user,action:"quote.created",targetType:"quote",targetId:String(quote._id),metadata:{quoteNumber,version:1,approvalRequired:needsApproval}});res.status(201).json({quote:view(quote),approvalThresholdPercent:10});}catch(e:any){if(e instanceof z.ZodError)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Quote input is invalid.",issues:e.issues}});if(e.status)return res.status(e.status).json({error:{code:e.code,message:e.message}});next(e);}});
