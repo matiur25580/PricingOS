@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Response } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { Product } from "../models/Product.js";
@@ -68,6 +68,20 @@ const entryView = (item: any) => ({ id: String(item._id), productId: String(item
 const pagination = (query: any) => ({ page: Math.max(1, Number(query.page) || 1), limit: Math.min(100, Math.max(1, Number(query.limit) || 25)) });
 const duplicate = (error: unknown) => !!error && typeof error === "object" && "code" in error && (error as { code?: number }).code === 11000;
 
+function handleCatalogError(error: unknown, response: Response, next: NextFunction): void {
+  if (error instanceof z.ZodError) {
+    response.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request input is invalid.",
+        issues: error.issues
+      }
+    });
+    return;
+  }
+  next(error);
+}
+
 async function audit(organizationId: string, actorUserId: string, action: string, targetType: string, targetId: string, metadata: Record<string, unknown> = {}) {
   await AuditEvent.create({ organizationId, actorUserId, action, targetType, targetId, metadata });
 }
@@ -81,7 +95,7 @@ catalogRouter.get("/organizations/:organizationId/products", requireOrganization
     if (req.query.q) filter.$or = [{ sku: { $regex: String(req.query.q).slice(0, 80), $options: "i" } }, { name: { $regex: String(req.query.q).slice(0, 80), $options: "i" } }];
     const [items, total] = await Promise.all([Product.find(filter).sort({ name: 1 }).skip((page - 1) * limit).limit(limit).lean(), Product.countDocuments(filter)]);
     res.json({ items: items.map(productView), total, page, limit });
-  } catch (error) { next(error); }
+  } catch (error) { handleCatalogError(error, res, next); }
 });
 
 catalogRouter.post("/organizations/:organizationId/products", requireOrganizationRole(...writers), async (req, res, next) => {
@@ -92,7 +106,7 @@ catalogRouter.post("/organizations/:organizationId/products", requireOrganizatio
     res.status(201).json({ product: productView(product) });
   } catch (error) {
     if (duplicate(error)) { res.status(409).json({ error: { code: "SKU_IN_USE", message: "A product with this SKU already exists in this organization." } }); return; }
-    next(error);
+    handleCatalogError(error, res, next);
   }
 });
 
