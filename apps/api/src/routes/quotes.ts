@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Response } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { Quote } from "../models/Quote.js";
@@ -41,7 +41,7 @@ function routeError(status: number, code: string, message: string): RouteError {
   return Object.assign(new Error(message), { status, code });
 }
 
-function sendRouteError(error: unknown, response: Parameters<Parameters<typeof quotesRouter.post>[1]>[1], next: (error?: unknown) => void): void {
+function sendRouteError(error: unknown, response: Response, next: NextFunction): void {
   if (error instanceof z.ZodError) {
     response.status(400).json({
       error: {
